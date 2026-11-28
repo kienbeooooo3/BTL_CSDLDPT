@@ -1,0 +1,17 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data_raw/*
+!data_raw/.gitkeep
+dataset/audio/*
+!dataset/audio/.gitkeep
+dataset/librispeech-long/
+dataset/models/fastembed/
+dataset/models/librispeech-ecapa/
+dataset/metadata/*
+!dataset/metadata/.gitkeep
+postgres_data/
+# Báo cáo cá nhân — tạo bằng scripts/generate_report.py
+*.docx

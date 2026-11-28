@@ -1,0 +1,130 @@
+[
+  {
+    "id": "camille",
+    "group": "known",
+    "external_id": "3997-180294-0003",
+    "subject": "Camille, chapter 12"
+  },
+  {
+    "id": "irish-history",
+    "group": "known",
+    "external_id": "2035-152373-0002",
+    "subject": "Irish history and seventh-century kings"
+  },
+  {
+    "id": "forensic-toxicology",
+    "group": "known",
+    "external_id": "1998-15444-0002",
+    "subject": "Forensic investigation of poisoning"
+  },
+  {
+    "id": "rockies-rescue",
+    "group": "known",
+    "external_id": "6313-66125-0002",
+    "subject": "A rescue in The Pony Rider Boys in the Rockies"
+  },
+  {
+    "id": "hypatia",
+    "group": "known",
+    "external_id": "2902-9008-0002",
+    "subject": "The Dying World chapter of Hypatia"
+  },
+  {
+    "id": "diamond-cross",
+    "group": "known",
+    "external_id": "6432-63722-0002",
+    "subject": "The No Alimony chapter of The Diamond Cross Mystery"
+  },
+  {
+    "id": "planet-of-the-damned",
+    "group": "known",
+    "external_id": "1272-141231-0002",
+    "subject": "Planet of the Damned, chapter 1"
+  },
+  {
+    "id": "war-and-peace",
+    "group": "known",
+    "external_id": "1701-141759-0002",
+    "subject": "War and Peace, chapter 6"
+  },
+  {
+    "id": "shiloh",
+    "group": "known",
+    "external_id": "5694-64025-0002",
+    "input_file": "demo/shiloh-known.wav",
+    "subject": "A held-out reading from Shiloh"
+  },
+  {
+    "id": "alexanders-bridge",
+    "group": "known",
+    "external_id": "4446-2275-0002",
+    "input_file": "demo/alexanders-bridge-known.wav",
+    "subject": "A held-out reading from Alexander's Bridge"
+  },
+  {
+    "id": "anne",
+    "group": "known",
+    "external_id": "700-122867-0002",
+    "input_file": "demo/anne-known.wav",
+    "subject": "A held-out reading from Anne of Green Gables"
+  },
+  {
+    "id": "my-antonia",
+    "group": "known",
+    "external_id": "1988-147956-0002",
+    "input_file": "demo/my-antonia-known.wav",
+    "subject": "A held-out reading from My Antonia"
+  },
+  {
+    "id": "omnilingual",
+    "group": "novel",
+    "external_id": "251-136532-0002",
+    "subject": "The formation of a society of Martian archaeology in Omnilingual",
+    "absent_terms": [
+      "Martian archaeology",
+      "Anthony Lattimer"
+    ]
+  },
+  {
+    "id": "salt-pile",
+    "group": "novel",
+    "external_id": "4570-56594-0001",
+    "input_file": "demo/salt-pile-novel.wav",
+    "subject": "A humorous tale about a Hoosier and a pile of salt",
+    "absent_terms": ["pillar of salt", "snoozing in the corner of the coach"]
+  },
+  {
+    "id": "fribble",
+    "group": "novel",
+    "external_id": "2414-165385-0000",
+    "input_file": "demo/fribble-novel.wav",
+    "subject": "A satire comparing a boastful boy to a monkey",
+    "absent_terms": ["civilized monkey", "finical grinning"]
+  },
+  {
+    "id": "kubernetes",
+    "group": "novel",
+    "input_file": "demo/kubernetes-novel.wav",
+    "subject": "Rolling back a Kubernetes release and collecting OpenTelemetry traces",
+    "speaker": "Microsoft Zira Desktop (synthetic)",
+    "absent_terms": [
+      "Kubernetes",
+      "kubectl",
+      "OpenTelemetry"
+    ],
+    "reference_transcript": "In Kubernetes, you can use kubectl to inspect a deployment, find failed containers, and roll back a release. When the service returns, configure OpenTelemetry to collect traces. Compare the traces across services and adjust the container resource limits if the rollout is still slow."
+  },
+  {
+    "id": "qr-fare",
+    "group": "novel",
+    "input_file": "demo/qr-fare-novel.wav",
+    "subject": "Using a smartphone QR code to pay a subway fare",
+    "speaker": "Microsoft Zira Desktop (synthetic)",
+    "absent_terms": [
+      "QR code",
+      "ticketing app",
+      "contactless fare"
+    ],
+    "reference_transcript": "Open the ticketing app on your smartphone and select a trip on the subway. The app generates a QR code. Hold the screen in front of the contactless fare reader until it beeps. The server validates your mobile ticket and opens the turnstile."
+  }
+]

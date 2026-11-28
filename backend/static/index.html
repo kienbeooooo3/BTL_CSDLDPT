@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tìm kiếm nội dung âm thanh</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Trang chủ AudioSearch">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span>AudioSearch</span>
+    </a>
+    <p class="collection">Bộ sách nói LibriSpeech-Long</p>
+    <div id="stats" class="stats">Đang đọc dữ liệu...</div>
+  </header>
+
+  <main class="shell">
+    <h1 class="visually-hidden">Tìm kiếm âm thanh</h1>
+    <div class="search-tabs" role="tablist" aria-label="Cách tìm kiếm">
+      <button type="button" id="tab-audio" role="tab" aria-controls="panel-audio" aria-selected="true">Tìm bằng tệp âm thanh</button>
+      <button type="button" id="tab-text" role="tab" aria-controls="panel-text" aria-selected="false" tabindex="-1">Tìm bằng văn bản</button>
+    </div>
+
+    <section id="panel-audio" role="tabpanel" aria-labelledby="tab-audio">
+      <form id="audio-form" class="panel-controls">
+        <div class="audio-upload">
+          <label class="file-drop">
+            <input id="audio-file" class="visually-hidden" type="file" accept=".wav,.mp3,.m4a,.flac,.ogg,.sph" aria-label="Chọn tệp âm thanh" aria-describedby="audio-format">
+            <span class="file-drop-text">Chọn hoặc kéo thả tệp âm thanh</span>
+            <span id="audio-file-name" class="file-drop-name" hidden></span>
+          </label>
+          <button type="submit" id="audio-submit" disabled>Phân tích &amp; tìm kiếm</button>
+        </div>
+        <p id="audio-format" class="audio-format">Tối đa 50 MB · WAV, MP3, M4A, FLAC, OGG, SPH</p>
+        <div class="demo-row">
+          <span>Chạy mẫu</span>
+          <button type="button" data-demo="camille-known.wav">Camille <span>· Nội dung đã có</span></button>
+          <button type="button" data-demo="salt-pile-novel.wav">Hoosier và đống muối <span>· Nội dung mới</span></button>
+        </div>
+      </form>
+      <div id="audio-feedback" class="audio-feedback">
+        <span id="audio-status" role="status"></span>
+        <span id="audio-timer" aria-hidden="true" hidden></span>
+      </div>
+      <div id="audio-results" class="audio-results"></div>
+    </section>
+
+    <section id="panel-text" role="tabpanel" aria-labelledby="tab-text" hidden>
+      <form id="search-form" class="panel-controls">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="query" type="search" aria-label="Nội dung tìm kiếm bằng tiếng Anh" placeholder="Nhập nội dung tiếng Anh, ví dụ family and home…" required minlength="2" maxlength="500" autocomplete="off">
+          <button type="submit">Tìm kiếm</button>
+        </div>
+        <div class="search-options">
+          <fieldset class="mode-control">
+            <legend>Phương thức</legend>
+            <label><input type="radio" name="mode" value="hybrid" checked><span>Kết hợp</span></label>
+            <label><input type="radio" name="mode" value="semantic"><span>Ngữ nghĩa</span></label>
+            <label><input type="radio" name="mode" value="keyword"><span>Từ khóa</span></label>
+          </fieldset>
+          <div class="suggestions" aria-label="Tìm kiếm gợi ý">
+            <span>Gợi ý</span>
+            <button type="button" data-query="family and home">Family and home</button>
+            <button type="button" data-query="life at sea">Life at sea</button>
+            <button type="button" data-query="school and lessons">School and lessons</button>
+          </div>
+        </div>
+      </form>
+      <div class="workspace">
+        <aside class="filters">
+          <div class="filter-heading">
+            <h2>Chủ đề</h2>
+            <button id="clear-topic" type="button">Đặt lại</button>
+          </div>
+          <div id="topic-list" class="topic-list"></div>
+        </aside>
+
+        <section class="result-area">
+          <div class="result-toolbar">
+            <h2 id="result-title">Kết quả tra cứu</h2>
+            <p id="status" role="status"></p>
+          </div>
+          <div id="empty-state" class="empty-state">
+            <span class="empty-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <strong>Tìm đoạn chép lời liên quan</strong>
+            <p>Chọn kết quả để nghe toàn bộ tệp sách nói.</p>
+          </div>
+          <div id="results" class="results"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <template id="result-template">
+    <article class="result-card">
+      <div class="heading">
+        <span class="rank"></span>
+        <div class="result-identity">
+          <h3></h3>
+          <p class="meta"></p>
+        </div>
+        <strong class="score"></strong>
+      </div>
+      <blockquote class="transcript"></blockquote>
+      <div class="player-row">
+        <span class="segment-time"></span>
+        <audio controls preload="metadata"></audio>
+      </div>
+    </article>
+  </template>
+  <template id="audio-match-template">
+    <article class="audio-match-card">
+      <div class="heading">
+        <span class="rank"></span>
+        <div class="result-identity">
+          <h3></h3>
+          <p class="meta"></p>
+        </div>
+        <strong class="score"></strong>
+      </div>
+      <audio controls preload="metadata"></audio>
+    </article>
+  </template>
+  <script src="/static/app.js"></script>
+</body>
+</html>
