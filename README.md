@@ -2,9 +2,30 @@
 
 Hệ thống tra cứu **570 đoạn sách nói tiếng Anh** được chọn từ 960 tệp LibriSpeech-Long v0.1. PostgreSQL lưu metadata và hỗ trợ tìm kiếm toàn văn. pgvector lưu embedding BGE cho nội dung và ECAPA-TDNN cho người nói. Whisper tạo bản chép lời cho tệp truy vấn.
 
+## Cài đặt môi trường local
+
+Yêu cầu **Python 3.11 hoặc 3.12**, **Docker Desktop** và **FFmpeg** trong `PATH`. Chạy trong PowerShell tại thư mục `BTL_CSDLDPT`:
+
+```powershell
+# 1. Cài FFmpeg nếu máy chưa có (mở lại PowerShell sau khi cài)
+winget install Gyan.FFmpeg
+
+# 2. Tạo và kích hoạt môi trường ảo Python
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# 3. Cài đặt thư viện cho Backend & xử lý AI/Audio
+pip install --upgrade pip
+pip install torch==2.7.1 torchaudio==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+pip install -r backend/requirements.txt
+
+# 4. Tạo file cấu hình .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
 ## Chuẩn bị bộ dữ liệu
 
-Chạy trong PowerShell tại thư mục dự án. Cần Python 3.11 trở lên, FFmpeg trong PATH và Docker Desktop.
+Chạy trong PowerShell tại thư mục dự án (đã kích hoạt `.venv`).
 
 ```powershell
 curl.exe --fail --location --retry 3 --continue-at - --output data_raw/librispeech-long-v0_1.tar.gz https://storage.googleapis.com/librispeech_long/v0_1.tar.gz
@@ -18,17 +39,41 @@ Nếu đã có `manifest.json` và đủ WAV/TXT, bắt đầu ở bước nạp
 
 ## Nạp dữ liệu và khởi động
 
+Docker chỉ dùng để chạy PostgreSQL + `pgvector` (`db`), còn Backend FastAPI và các script Python chạy trực tiếp trên máy local (trong `.venv` đã kích hoạt).
+
+### 1. Bật Database và nạp dữ liệu (Terminal 1 tại `BTL_CSDLDPT`)
+
 ```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-docker compose up --build -d --wait
-docker compose exec -T api python -m scripts.import_librispeech_long
-docker compose exec -T api python -m scripts.curate_librispeech_long
-docker compose exec -T api python /app/scripts/extract_audio_features_fast.py
-docker compose exec -T api python -m scripts.extract_attributes
-docker compose exec -T api python /app/scripts/system_test.py
+docker compose up -d --wait db
+
+# Bắt buộc khai báo để Python tìm thấy backend/app và trỏ đúng DB local
+$env:PYTHONPATH = "$PWD;$PWD\backend"
+$env:DATABASE_URL = "postgresql+psycopg://audio_user:audio_password@localhost:5432/audio_search"
+$env:DATASET_ROOT = "$PWD\dataset"
+
+python -m scripts.import_librispeech_long
+python -m scripts.curate_librispeech_long
+python scripts/extract_audio_features_fast.py
+python -m scripts.extract_attributes
 ```
 
-Cấu hình Compose dùng volume riêng `postgres_librispeech_long`. Tệp MP3 và volume PostgreSQL từng dùng cho TED-LIUM được giữ lại. Trang chủ ở `http://localhost:8000`, tài liệu API ở `http://localhost:8000/docs`.
+### 2. Khởi động Backend FastAPI (Terminal 1)
+
+```powershell
+cd backend
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+### 3. Kiểm thử vận hành (Terminal 2 tại `BTL_CSDLDPT`, khi `uvicorn` đang chạy)
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+$env:DATABASE_URL = "postgresql+psycopg://audio_user:audio_password@localhost:5432/audio_search"
+$env:DATASET_ROOT = "$PWD\dataset"
+python scripts/system_test.py
+```
+
+Cấu hình Compose dùng volume riêng `postgres_librispeech_long`. Trang chủ ở `http://localhost:8000`, tài liệu API (Swagger) ở `http://localhost:8000/docs`.
 
 Bước `curate_librispeech_long` tạo danh sách tệp dùng cho tra cứu từ 960 tệp đã nạp. Danh sách gồm lý do chọn hoặc loại và bằng chứng văn bản ở `dataset/librispeech-long/curation.json`. Dùng tùy chọn `--preview` để chạy bộ lọc và ghi báo cáo xem trước. Sau khi công bố bộ tra cứu, bước trích giọng bổ sung đặc trưng còn thiếu cho các tệp được chọn.
 
@@ -45,9 +90,9 @@ Lệnh `extract_attributes` tạo các bảng thuộc tính và nạp dữ liệ
 Chạy bộ đánh giá qua API sau khi nạp dữ liệu, chọn tập tra cứu và trích xong hai bộ thuộc tính.
 
 ```powershell
-docker compose exec -T api python /app/scripts/evaluate_audio_search.py
+python scripts/evaluate_audio_search.py
 ```
 
-Dùng [kịch bản demo và các tệp WAV](demo/README.md) để thực hiện ca có nội dung trong kho và ca nội dung mới. [AUDIO_SEARCH.md](AUDIO_SEARCH.md) ghi lại kết quả trung gian. [EVALUATION.md](EVALUATION.md) báo cáo kết quả định lượng và nhận xét định tính trên bộ LibriSpeech-Long hiện hành. [TESTING.md](TESTING.md) ghi các lệnh kiểm thử và nơi lưu JSON.
+Dùng [kịch bản demo và các tệp WAV](demo/README.md) để thực hiện ca có nội dung trong kho và ca nội dung mới. [AUDIO_SEARCH.md](docs/AUDIO_SEARCH.md) ghi lại kết quả trung gian. [EVALUATION.md](docs/EVALUATION.md) báo cáo kết quả định lượng và nhận xét định tính trên bộ LibriSpeech-Long hiện hành. [TESTING.md](docs/TESTING.md) ghi các lệnh kiểm thử và nơi lưu JSON.
 
-[DATASET.md](DATASET.md) mô tả bộ dữ liệu và cách lọc tệp. [FEATURES.md](FEATURES.md) trình bày hai bộ thuộc tính. [ARCHITECTURE.md](ARCHITECTURE.md) trình bày các thành phần của hệ thống.
+[DATASET.md](docs/DATASET.md) mô tả bộ dữ liệu và cách lọc tệp. [FEATURES.md](docs/FEATURES.md) trình bày hai bộ thuộc tính. [ARCHITECTURE.md](docs/ARCHITECTURE.md) trình bày các thành phần của hệ thống. [PHAN_CONG_CODE.md](docs/PHAN_CONG_CODE.md) ghi phân công khung code Báo cáo 2. [THAY_DOI_CAU_TRUC.md](docs/THAY_DOI_CAU_TRUC.md) giải thích sự thay đổi sang cấu trúc mới và các tài liệu cần cập nhật.

@@ -51,4 +51,4 @@ Kết quả nội dung đứng đầu thuộc đúng chương 12. Cả ba kết 
 | 2 | `6128-63244-0000` | 0,663990 | `251-118436-0001` · Mark Nelson | 0,758245 |
 | 3 | `6128-63244-0001` | 0,659884 | `251-137823-0001` · Mark Nelson | 0,755911 |
 
-Ba tệp nhánh nội dung là những tệp gần nhất theo cosine trong kho. Cả ba tệp nhánh giọng giữ đúng người đọc Mark Nelson ở chương khác. [Kịch bản và tệp demo](demo/README.md) · [Đánh giá các ca thử](EVALUATION.md)
+Ba tệp nhánh nội dung là những tệp gần nhất theo cosine trong kho. Cả ba tệp nhánh giọng giữ đúng người đọc Mark Nelson ở chương khác. [Kịch bản và tệp demo](../demo/README.md) · [Đánh giá các ca thử](EVALUATION.md)

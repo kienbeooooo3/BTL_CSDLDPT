@@ -15,20 +15,5 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-  api:
-    build: ./backend
-    environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://audio_user:audio_password@db:5432/audio_search}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
-      DATASET_ROOT: /app/dataset
-    volumes:
-      - ./dataset:/app/dataset
-      - ./data_raw:/app/data_raw
-      - ./scripts:/app/scripts:ro
-      - ./database:/app/database:ro
-      - ./demo:/app/demo:ro
-    ports: ["8000:8000"]
-    depends_on:
-      db: {condition: service_healthy}
 volumes:
   postgres_librispeech_long:

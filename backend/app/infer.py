@@ -24,13 +24,10 @@ from faster_whisper import WhisperModel
 from sqlalchemy import create_engine, text
 from speechbrain.inference.speaker import EncoderClassifier
 
+from .config import DATABASE_URL, DATASET_ROOT
 from .embedding import get_model, transcript_chunks
 
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+psycopg://audio_user:audio_password@db:5432/audio_search",
-)
 WHISPER_MODEL = os.getenv("WHISPER_MODEL", "base")
 SPEAKER_MODEL = os.getenv("SPEAKER_MODEL", "speechbrain/spkrec-ecapa-voxceleb")
 SAMPLE_RATE = 16_000
@@ -45,7 +42,7 @@ TOP_K = 3
 
 @lru_cache(maxsize=1)
 def get_speaker_classifier():
-    savedir = Path(os.getenv("DATASET_ROOT", "/app/dataset")) / "models" / "spkrec-ecapa-voxceleb"
+    savedir = DATASET_ROOT / "models" / "spkrec-ecapa-voxceleb"
     savedir.mkdir(parents=True, exist_ok=True)
     return EncoderClassifier.from_hparams(
         source=SPEAKER_MODEL,

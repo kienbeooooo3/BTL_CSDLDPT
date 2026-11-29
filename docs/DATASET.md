@@ -47,4 +47,4 @@ Ví dụ, đoạn *The Adventure of the Three Students, part 2* trong *The Retur
 
 Bản chép lời gốc thiếu mốc thời gian. Các đoạn văn bản chỉ phục vụ tìm kiếm và gán chủ đề. Trình phát mở toàn bộ tệp WAV từ đầu khi chọn một kết quả.
 
-Quy trình tạo bộ dữ liệu và nạp vào PostgreSQL nằm trong [README.md](README.md). Các đặc trưng dùng trong truy vấn được mô tả ở [FEATURES.md](FEATURES.md).
+Quy trình tạo bộ dữ liệu và nạp vào PostgreSQL nằm trong [README.md](../README.md). Các đặc trưng dùng trong truy vấn được mô tả ở [FEATURES.md](FEATURES.md).

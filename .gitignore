@@ -8,8 +8,7 @@ data_raw/*
 dataset/audio/*
 !dataset/audio/.gitkeep
 dataset/librispeech-long/
-dataset/models/fastembed/
-dataset/models/librispeech-ecapa/
+dataset/models/
 dataset/metadata/*
 !dataset/metadata/.gitkeep
 postgres_data/

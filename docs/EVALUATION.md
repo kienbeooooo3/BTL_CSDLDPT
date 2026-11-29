@@ -1,6 +1,6 @@
 # Đánh giá truy vấn tệp âm thanh
 
-Lần chạy trên **570 tệp LibriSpeech-Long** dùng **17 WAV độc lập với bộ tra cứu**. Nhóm có nội dung trong kho gồm 12 bản đọc của người thật. Nhóm nội dung mới gồm ba bản đọc của người thật và hai WAV giọng tổng hợp. Sáu WAV giọng người thật được bổ sung để demo. [Danh sách ca](demo/evaluation_cases.json) · [Thư mục demo](demo/README.md) · [JSON kết quả](dataset/librispeech-long/audio_search_evaluation.json)
+Lần chạy trên **570 tệp LibriSpeech-Long** dùng **17 WAV độc lập với bộ tra cứu**. Nhóm có nội dung trong kho gồm 12 bản đọc của người thật. Nhóm nội dung mới gồm ba bản đọc của người thật và hai WAV giọng tổng hợp. Sáu WAV giọng người thật được bổ sung để demo. [Danh sách ca](../demo/evaluation_cases.json) · [Thư mục demo](../demo/README.md) · [JSON kết quả](../dataset/librispeech-long/audio_search_evaluation.json)
 
 ## Cách đối chiếu
 
@@ -57,4 +57,4 @@ Giữ nguyên 570 tệp để so sánh và mã hóa lại mỗi truy vấn bằn
 
 Cả ba ca giọng thật tìm được cùng người đọc ở chương khác. Ca *Cậu bé kiêu căng* đạt cosine nội dung trên 0,79 dù sách nguồn và cụm từ kiểm tra vắng trong kho. Điểm cosine thể hiện độ gần trong không gian embedding và hệ thống hiện trả top 3 cho cả truy vấn có sẵn và truy vấn mới.
 
-Cả **17/17 truy vấn** trả đủ ba kết quả mỗi nhánh, đúng bộ 570 tệp và theo điểm giảm dần. Trung vị thời gian API là **8,95 giây** trong lần chạy CPU cục bộ. Ca *Shiloh* ghi nhận một lần đo ngoại lệ 890,38 giây trong log. Khi tải lại qua giao diện Chrome, ca này trả đủ hai nhóm kết quả sau 14,09 giây theo bộ đếm của giao diện. Bộ kiểm thử vận hành đạt **31/31**. [Kiểm thử vận hành](dataset/librispeech-long/system_test_report.json) · [Chi tiết vector và kết quả](AUDIO_SEARCH.md)
+Cả **17/17 truy vấn** trả đủ ba kết quả mỗi nhánh, đúng bộ 570 tệp và theo điểm giảm dần. Trung vị thời gian API là **8,95 giây** trong lần chạy CPU cục bộ. Ca *Shiloh* ghi nhận một lần đo ngoại lệ 890,38 giây trong log. Khi tải lại qua giao diện Chrome, ca này trả đủ hai nhóm kết quả sau 14,09 giây theo bộ đếm của giao diện. Bộ kiểm thử vận hành đạt **31/31**. [Kiểm thử vận hành](../dataset/librispeech-long/system_test_report.json) · [Chi tiết vector và kết quả](AUDIO_SEARCH.md)

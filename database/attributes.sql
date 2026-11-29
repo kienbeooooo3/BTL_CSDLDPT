@@ -44,3 +44,17 @@ CREATE OR REPLACE VIEW audio_content_features AS
 SELECT c.*, f.content_embedding AS embedding_vector
 FROM audio_content_attributes c
 JOIN audio_features f USING (audio_id);
+
+-- Pre-normalized z-score voice vector (for Report 1 / Report 2 voice search).
+ALTER TABLE audio_voice_attributes
+    ADD COLUMN IF NOT EXISTS zscore_vector DOUBLE PRECISION[];
+
+-- Index-level statistics (median, mu, sigma) so online queries reuse fixed scaling parameters.
+CREATE TABLE IF NOT EXISTS voice_index_stats (
+    feature_set TEXT PRIMARY KEY,
+    extractor_version INTEGER NOT NULL,
+    feature_names JSONB NOT NULL CHECK (jsonb_typeof(feature_names) = 'array'),
+    stats JSONB NOT NULL CHECK (jsonb_typeof(stats) = 'object'),
+    sample_count INTEGER NOT NULL CHECK (sample_count > 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

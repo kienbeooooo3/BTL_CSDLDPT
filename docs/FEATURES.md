@@ -1,22 +1,22 @@
 # Hai bộ thuộc tính âm thanh
 
-Hai bộ thuộc tính dùng chung mã `audio_id` để nối với tệp WAV, người đọc và nội dung chương. Bộ đang tra cứu có **570 tệp**, mỗi tệp có vector giọng 192 chiều và vector nội dung 384 chiều. Bộ văn bản có **2.643 đoạn** được lập chỉ mục. [Mô tả dữ liệu](DATASET.md) · [Schema PostgreSQL](database/init.sql)
+Hai bộ thuộc tính dùng chung mã `audio_id` để nối với tệp WAV, người đọc và nội dung chương. Bộ đang tra cứu có **570 tệp**, mỗi tệp có vector giọng 192 chiều và vector nội dung 384 chiều. Bộ văn bản có **2.643 đoạn** được lập chỉ mục. [Mô tả dữ liệu](DATASET.md) · [Schema PostgreSQL](../database/init.sql)
 
 ## Bộ thuộc tính giọng nói
 
-Bước lập chỉ mục đọc WAV mono 16 kHz và lấy **một cửa sổ dài 6 giây ở giữa tệp**. Các thống kê âm học dưới đây được tính trên cửa sổ đó. Tốc độ nói được ước lượng trên toàn tệp bằng bản chép lời và thời lượng. [Mã trích đặc trưng](scripts/extract_audio_features_fast.py)
+Hệ thống hỗ trợ 2 cách tiếp cận đặc trưng giọng nói (dùng chung khóa `audio_id`), trong đó **cấu trúc mới** bám sát quy trình chuẩn hóa trong Báo cáo 1:
 
-| Trường trong PostgreSQL | Nguyên lý trích | Cách sử dụng |
-|---|---|---|
-| `speaker_embedding` (192 chiều) | ECAPA-TDNN học đặc điểm người nói từ tín hiệu. Mạng tổng hợp thống kê theo thời gian với trọng số chú ý và chuẩn hóa vector theo chuẩn L2. | Xếp hạng các tệp giống giọng bằng cosine. |
-| `mfcc_mean` (13 chiều) | Chuyển tín hiệu theo khung sang phổ. Lấy log năng lượng qua bộ lọc Mel, dùng DCT để thu 13 hệ số và lấy trung bình theo thời gian. | Mô tả phân bố năng lượng phổ và âm sắc của cửa sổ. |
-| `pitch_mean_hz` và `pitch_std_hz` | YIN tìm chu kỳ lặp của tín hiệu trong từng khung để ước lượng F0 trong dải 65–400 Hz. Lấy trung bình và độ lệch chuẩn từ các giá trị hữu hạn. | Mô tả cao độ trung bình và độ biến thiên cao độ. |
-| `rms_energy` | Tính căn trung bình bình phương biên độ trong từng khung, sau đó lấy trung bình qua các khung. | Mô tả mức năng lượng tín hiệu. |
-| `spectral_centroid_hz` | Tính trung bình tần số có trọng số là độ lớn phổ ở mỗi khung, sau đó lấy trung bình qua các khung. | Mô tả mức tập trung năng lượng về vùng tần số cao hay thấp. |
-| `speaking_rate_wpm` | Đếm từ tiếng Anh trong bản chép lời đã lập chỉ mục rồi chia cho thời lượng toàn tệp tính bằng phút. | Ước lượng tốc độ nói, tính cả thời gian ngắt nghỉ. |
-| `analyzed_seconds` và `speaker_model` | Ghi độ dài cửa sổ và tên checkpoint SpeechBrain. | Đối chiếu cấu hình khi kiểm tra kết quả. |
+### 1. Phương pháp chuẩn hóa z-score từ 102 thuộc tính âm học (Cấu trúc mới — `/api/v2/search-audio`)
+- **Trích rút đặc trưng (`audio_voice_attributes.features`):** Phân tích tệp WAV mono 16 kHz để trích 5 nhóm thuộc tính: **thanh quản** (F0, jitter, shimmer, HNR), **ống cộng hưởng** (Formant F1–F4, MFCC, đặc trưng phổ), **năng lượng** (RMS), **nhịp điệu** (tốc độ nói, tỷ lệ khoảng lặng) và **nhãn suy luận** (4 nhãn mô tả). [Khung TV1](../backend/app/voice/extractor.py) · [Mã trích 102 thuộc tính](../scripts/voice_attributes.py)
+- **Chuẩn hóa thành vector tìm kiếm (5 bước theo Báo cáo 1):**
+  1. Loại bỏ metadata nội dung và 4 nhãn suy luận để tránh rò rỉ nhãn.
+  2. Chọn các nhóm đặc trưng âm học chính (thanh quản, ống cộng hưởng, nhịp điệu).
+  3. Bù giá trị thiếu (`NaN` / `null`) bằng **trung vị** của cột trên tập index (không thay bằng `0`).
+  4. Chuẩn hóa **z-score** theo $\mu, \sigma$ cố định của tập index (không fit lại trên query) và cắt ngưỡng outlier về $\pm 3\sigma$.
+  5. Tính **Cosine similarity** giữa vector query và các vector đã lưu, xếp giảm dần để trả Top 3. [Khung tìm kiếm TV1](../backend/app/voice/search.py)
 
-Khi nhận tệp truy vấn, hệ thống rải đều tối đa **năm cửa sổ 6 giây**. Hệ thống bỏ các cửa sổ có năng lượng quá thấp nếu còn cửa sổ phù hợp. Âm thanh ngắn hơn sáu giây được đệm số không. Hệ thống tính ECAPA-TDNN trên từng cửa sổ, lấy trung bình các vector và chuẩn hóa L2. Điểm cosine với `speaker_embedding` đã lưu xác định ba kết quả giống giọng. MFCC, F0, RMS, trọng tâm phổ và tốc độ nói là các trường mô tả. [Mã xử lý truy vấn giọng nói](backend/app/infer.py)
+### 2. Phương pháp embedding học sâu ECAPA-TDNN (Cấu trúc cũ — `/api/search-audio`, giữ để đối chiếu)
+Ngoài bộ 102 thuộc tính trên, bảng `audio_features` vẫn lưu sẵn vector `speaker_embedding` (192 chiều, trích từ 1 cửa sổ 6 giây bằng ECAPA-TDNN ở bước lập chỉ mục và tối đa 5 cửa sổ 6 giây khi truy vấn) cùng các thống kê tóm tắt (`mfcc_mean`, `pitch_mean_hz`, `pitch_std_hz`, `rms_energy`, `spectral_centroid_hz`, `speaking_rate_wpm`). Nhóm có thể dùng kết quả từ `/api/search-audio` để so sánh đối chiếu với phương pháp z-score ở mục đánh giá. [Mã trích cũ](../scripts/extract_audio_features_fast.py) · [Mã truy vấn cũ](../backend/app/infer.py)
 
 ## Bộ thuộc tính nội dung
 
@@ -44,7 +44,7 @@ Lệnh `python -m scripts.extract_attributes` trích thuộc tính cho các tệ
 | Thực thể, tóm tắt và loại nội dung | Dùng từ điển và dấu hiệu ngữ cảnh để nhận diện một số người, tổ chức, địa điểm và thời gian trong TXT viết hoa. Danh sách có thể trống khi quy tắc thiếu căn cứ nhận diện. Tóm tắt chọn tối đa ba câu theo độ nổi bật TF-IDF và giữ thứ tự gốc. Nhãn loại nội dung là đoạn sách nói. |
 | Giọng nói | Phân tích toàn tệp WAV để tính 102 thuộc tính và `n_cycles`. Lưu theo tên trường trong JSONB `audio_voice_attributes.features`. Tự tương quan dùng cho cao độ và nhóm thanh quản. LPC bậc 14 ước lượng formant. Cửa sổ phổ, bộ lọc Mel và sai phân dùng cho MFCC và thống kê phổ. Đường bao RMS và các đoạn hữu thanh dùng cho năng lượng và nhịp điệu. |
 
-Giá trị giọng nói thiếu điều kiện đo được lưu dưới dạng JSON `null`, chẳng hạn độ dài khoảng lặng khi tệp không có khoảng lặng đạt 200 ms. Các nhãn âm vực và giới tính ước lượng dựa trên F0, mang tính mô tả tín hiệu. `source_sha256` và phiên bản bộ trích giúp chạy tiếp trên các tệp còn thiếu hoặc đã thay đổi. Truy vấn WAV vẫn dùng BGE và ECAPA để tính cosine. [Bộ trích nội dung](scripts/content_attributes.py) · [Bộ trích giọng nói](scripts/voice_attributes.py)
+Giá trị giọng nói thiếu điều kiện đo được lưu dưới dạng JSON `null`, chẳng hạn độ dài khoảng lặng khi tệp không có khoảng lặng đạt 200 ms. Các nhãn âm vực và giới tính ước lượng dựa trên F0, mang tính mô tả tín hiệu (không đưa vào vector tìm kiếm). `source_sha256` và phiên bản bộ trích giúp chạy tiếp trên các tệp còn thiếu hoặc đã thay đổi. [Bộ trích nội dung](../scripts/content_attributes.py) · [Bộ trích giọng nói](../scripts/voice_attributes.py) · [Lược đồ](../database/attributes.sql)
 
 ```sql
 SELECT c.audio_id, c.main_topic, c.keywords, c.summary,

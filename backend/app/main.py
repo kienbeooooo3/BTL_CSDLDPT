@@ -14,9 +14,11 @@ from sqlalchemy.orm import Session
 from .config import DATASET_ROOT, DEMO_ROOT
 from .db import get_db
 from .embedding import encode
+from .routers.management import router as management_router
 
 app = FastAPI(title="Content-based Audio Search", version="0.3.0")
 app.mount("/static", StaticFiles(directory="static"), name="static")
+app.include_router(management_router)
 
 TRANSCRIPT_MARKERS = re.compile(r"<[^>]+>|\{[^}]+\}")
 SEGMENT_ID = re.compile(r"\s*\([^()]*-F\d+_[MF]-S\d+\)\s*$", re.IGNORECASE)

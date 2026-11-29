@@ -31,4 +31,4 @@ Tệp `251-136532-0002` dài 33,14 giây, lấy từ phần 4 của *Omnilingual
 
 Các bản đọc này đến từ LibriSpeech-Long v0.1 theo CC BY 4.0 và được giữ ngoài tập 570 tệp. Cả hai ca nội dung mới có sách nguồn vắng trong kho và có bản đọc khác chương để đối chiếu giọng. [Nguồn LibriSpeech-Long](https://github.com/google-deepmind/librispeech-long) · [Danh sách ca thử](evaluation_cases.json)
 
-Hai ca mở rộng dùng giọng tổng hợp Microsoft Zira Desktop. [Kubernetes](kubernetes-novel.wav) kiểm tra nhận dạng thuật ngữ triển khai dịch vụ. [Vé tàu bằng mã QR](qr-fare-novel.wav) kiểm tra chủ đề thanh toán bằng điện thoại. Câu gốc được lưu trong danh sách ca thử. [Kết quả trung gian](../AUDIO_SEARCH.md) · [Báo cáo đánh giá](../EVALUATION.md)
+Hai ca mở rộng dùng giọng tổng hợp Microsoft Zira Desktop. [Kubernetes](kubernetes-novel.wav) kiểm tra nhận dạng thuật ngữ triển khai dịch vụ. [Vé tàu bằng mã QR](qr-fare-novel.wav) kiểm tra chủ đề thanh toán bằng điện thoại. Câu gốc được lưu trong danh sách ca thử. [Kết quả trung gian](../docs/AUDIO_SEARCH.md) · [Báo cáo đánh giá](../docs/EVALUATION.md)

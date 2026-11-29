@@ -78,7 +78,7 @@ flowchart LR
 
 | Bước | Mục đích | Lệnh |
 |------|---------|------|
-| 1 | Chuẩn bị WAV, TXT và manifest | Xem [README.md](README.md) |
+| 1 | Chuẩn bị WAV, TXT và manifest | Xem [README.md](../README.md) |
 | 2 | Khởi động Postgres và API | `docker compose up --build -d --wait` |
 | 3 | Nạp 960 tệp và embedding văn bản | `docker compose exec -T api python -m scripts.import_librispeech_long` |
 | 4 | Chọn tệp đủ nội dung và gán chủ đề | `docker compose exec -T api python -m scripts.curate_librispeech_long` |
