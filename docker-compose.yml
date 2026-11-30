@@ -9,7 +9,7 @@ services:
       - postgres_librispeech_long:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./database/collection.sql:/docker-entrypoint-initdb.d/02-collection.sql:ro
-    ports: ["5432:5432"]
+    ports: ["${POSTGRES_PORT:-5432}:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-audio_user} -d ${POSTGRES_DB:-audio_search}"]
       interval: 5s

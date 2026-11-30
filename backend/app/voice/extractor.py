@@ -11,6 +11,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+EXTRACTOR_VERSION = 1  # Matches the currently stored acoustic attributes.
+
 
 def extract_voice_attributes(audio_path: Path) -> dict[str, Any]:
     """Extract all 5 voice attribute groups from a single audio file.

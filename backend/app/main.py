@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from .config import DATASET_ROOT, DEMO_ROOT
+from .config import ALLOWED_AUDIO_EXT, DATASET_ROOT, DEMO_ROOT, MAX_UPLOAD_BYTES
 from .db import get_db
 from .embedding import encode
 from .routers.management import router as management_router
@@ -162,8 +162,6 @@ def audio(audio_id: int, db: Session = Depends(get_db)):
 # content + 3 files most similar in voice, sorted by decreasing similarity).
 # ---------------------------------------------------------------------------
 
-ALLOWED_AUDIO_EXT = {".wav", ".mp3", ".m4a", ".flac", ".ogg", ".sph"}
-MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 MB safety cap
 DEMO_AUDIO_FILES = {"camille-known.wav", "salt-pile-novel.wav"}
 
 
