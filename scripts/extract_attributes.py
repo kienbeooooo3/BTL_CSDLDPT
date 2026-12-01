@@ -158,7 +158,9 @@ def populate_content(engine) -> None:
         connection.execute(content_upsert(), rows)
         connection.execute(text("""
             DELETE FROM audio_content_attributes c
-            WHERE NOT EXISTS (SELECT 1 FROM collection_members m WHERE m.audio_id = c.audio_id)
+            USING audio_files a
+            WHERE a.id = c.audio_id AND a.source_split IS DISTINCT FROM 'upload'
+              AND NOT EXISTS (SELECT 1 FROM collection_members m WHERE m.audio_id = c.audio_id)
         """))
     print(f"Content saved for {len(rows)} WAVs with {len(idf)} IDF terms", flush=True)
 

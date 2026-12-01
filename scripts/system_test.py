@@ -63,7 +63,7 @@ def database_checks(report, engine, selection):
                 JOIN collection_members m ON m.audio_id = s.audio_id
             )
             SELECT
-                (SELECT count(*) FROM audio_files) AS source_files,
+                (SELECT count(*) FROM audio_files WHERE source_split IS DISTINCT FROM 'upload') AS source_files,
                 (SELECT count(*) FROM active_chunks) AS segments,
                 (SELECT count(*) FROM active_chunks WHERE embedding IS NULL OR vector_dims(embedding) <> 384) AS invalid_chunks,
                 (SELECT count(*) FROM active_chunks WHERE start_time IS NOT NULL OR end_time IS NOT NULL) AS timed_segments,
@@ -103,6 +103,7 @@ def database_checks(report, engine, selection):
             SELECT a.id FROM audio_files a
             LEFT JOIN collection_members m ON m.audio_id = a.id
             WHERE m.audio_id IS NULL AND a.duration_seconds < 120
+              AND a.source_split IS DISTINCT FROM 'upload'
             ORDER BY a.duration_seconds LIMIT 1
             """
         )).scalar_one_or_none()

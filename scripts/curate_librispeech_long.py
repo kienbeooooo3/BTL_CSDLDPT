@@ -190,14 +190,16 @@ def main():
     clips = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     engine = create_engine(DATABASE_URL)
     with engine.connect() as db:
-        audio_ids = dict(db.execute(text("SELECT external_id, id FROM audio_files")).all())
+        audio_ids = dict(db.execute(text(
+            "SELECT external_id, id FROM audio_files WHERE source_split IS DISTINCT FROM 'upload'"
+        )).all())
         segments = db.execute(
             text(
                 """
-                SELECT audio_id, segment_index, transcript, embedding::text AS embedding
-                FROM transcript_segments
-                WHERE embedding IS NOT NULL
-                ORDER BY audio_id, segment_index
+                SELECT s.audio_id, s.segment_index, s.transcript, s.embedding::text AS embedding
+                FROM transcript_segments s JOIN audio_files a ON a.id = s.audio_id
+                WHERE s.embedding IS NOT NULL AND a.source_split IS DISTINCT FROM 'upload'
+                ORDER BY s.audio_id, s.segment_index
                 """
             )
         ).mappings().all()

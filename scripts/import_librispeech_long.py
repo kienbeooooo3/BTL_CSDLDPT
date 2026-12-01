@@ -44,7 +44,9 @@ def main():
     engine = create_engine(DATABASE_URL)
     with engine.begin() as db:
         db.execute(text("LOCK TABLE audio_files IN SHARE ROW EXCLUSIVE MODE"))
-        existing_sources = db.execute(text("SELECT DISTINCT source_url FROM audio_files")).scalars().all()
+        existing_sources = db.execute(text(
+            "SELECT DISTINCT source_url FROM audio_files WHERE source_split IS DISTINCT FROM 'upload'"
+        )).scalars().all()
         if any(source != SOURCE_URL for source in existing_sources):
             raise ValueError("Use the PostgreSQL volume dedicated to LibriSpeech-Long.")
 

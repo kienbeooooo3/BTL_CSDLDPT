@@ -27,6 +27,7 @@ FFT_SIZE = 512
 REFERENCE_HZ = 55
 BATCH_SIZE = 1024
 FORMANT_BANDS = ((200, 1100), (700, 2600), (1600, 3800), (2600, 4800))
+EXTRACTOR_VERSION = 1  # Matches the currently stored acoustic attributes.
 
 VECTOR_FIELDS: tuple[str, ...] = (
     # Nhóm Thanh quản (17)
