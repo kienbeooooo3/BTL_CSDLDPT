@@ -133,8 +133,7 @@ def search_similar_content(
         time.perf_counter() - step
     )
 
-    # 5. Lấy toàn bộ audio có embedding nội dung trong CSDL.
-    # Không giới hạn bởi collection_members.
+    # 5. Lấy các audio thuộc collection_members có embedding nội dung.
     step = time.perf_counter()
 
     rows = db.execute(
@@ -148,6 +147,8 @@ def search_similar_content(
                 ca.main_topic AS topic,
                 f.content_embedding::text AS content_embedding
             FROM audio_files a
+            JOIN collection_members cm
+                ON cm.audio_id = a.id
             JOIN audio_features f
                 ON f.audio_id = a.id
             LEFT JOIN audio_content_attributes ca
@@ -162,7 +163,7 @@ def search_similar_content(
     if not rows:
         raise ValueError(
             "No audio files with content embeddings found "
-            "in database."
+            "in collection_members."
         )
 
     # 6. Tính Cosine Similarity.
