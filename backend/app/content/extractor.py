@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 from ..config import EMBEDDING_MODEL, PROJECT_ROOT
-
+  
 # Thêm thư mục gốc dự án để import được scripts khi chạy từ backend.
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
