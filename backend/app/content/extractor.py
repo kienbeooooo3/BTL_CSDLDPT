@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from functools import lru_cache
 from importlib.metadata import version
@@ -10,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from faster_whisper import WhisperModel
 
 from ..config import EMBEDDING_MODEL, PROJECT_ROOT
   
@@ -18,7 +20,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from ..embedding import get_model, transcript_chunks  # noqa: E402
-from ..infer import get_whisper, load_mono_16k, WHISPER_MODEL  # noqa: E402
+from ..voice.extractor import _read_pcm  # noqa: E402
 from scripts.content_attributes import (  # noqa: E402
     corpus_idf as calculate_corpus_idf,
     extract_content,
@@ -28,6 +30,18 @@ from scripts.content_attributes import (  # noqa: E402
 from scripts.curate_librispeech_long import TOPIC_PROFILES, profile_vectors  # noqa: E402
 
 SAMPLE_RATE = 16_000
+WHISPER_MODEL = os.getenv("WHISPER_MODEL", "base")
+
+
+@lru_cache(maxsize=1)
+def get_whisper() -> WhisperModel:
+    """Tải và cache mô hình Whisper ASR một lần cho mỗi tiến trình."""
+    return WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
+
+
+def load_mono_16k(path: str | Path) -> np.ndarray:
+    """Giải mã bất kỳ định dạng âm thanh nào về mảng float32 mono 16 kHz."""
+    return _read_pcm(Path(path))
 
 
 @lru_cache(maxsize=1)
@@ -86,8 +100,7 @@ def transcribe_audio(audio_path: Path) -> dict[str, Any]:
             f"Audio file not found: {audio_path}"
         )
 
-    waveform = load_mono_16k(audio_path)
-    audio = waveform.detach().cpu().numpy().reshape(-1)
+    audio = load_mono_16k(audio_path).reshape(-1)
 
     segments, info = get_whisper().transcribe(
         audio,

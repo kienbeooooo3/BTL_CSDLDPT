@@ -1,17 +1,13 @@
-import os
 import re
-import shutil
-import tempfile
-import time
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from .config import ALLOWED_AUDIO_EXT, DATASET_ROOT, DEMO_ROOT, MAX_UPLOAD_BYTES
+from .config import DATASET_ROOT, DEMO_ROOT
 from .db import get_db
 from .embedding import encode
 from .routers.management import router as management_router
@@ -173,74 +169,3 @@ def demo_audio(filename: str):
     if not path.is_file():
         raise HTTPException(404, "Demo audio unavailable")
     return FileResponse(path, media_type="audio/wav")
-
-
-def _serialize_match(matches):
-    """Convert numpy types to plain Python for JSON serialization."""
-    out = []
-    for item in matches or []:
-        out.append(
-            {
-                "audio_id": item.get("audio_id"),
-                "external_id": item.get("external_id"),
-                "title": item.get("title"),
-                "speaker": item.get("speaker"),
-                "topic": item.get("topic"),
-                "duration_seconds": item.get("duration_seconds"),
-                "score": item.get("score"),
-            }
-        )
-    return out
-
-
-@app.post("/api/search-audio")
-def search_audio(file: UploadFile = File(...), diagnostics: bool = Form(False)):
-    """Upload an audio file and receive the 3 closest matches by content and voice."""
-    # Local import keeps Whisper/ECAPA models cold-loaded at module level.
-    from .infer import infer_file
-
-    suffix = Path(file.filename or "").suffix.lower()
-    if suffix not in ALLOWED_AUDIO_EXT:
-        raise HTTPException(
-            400,
-            f"Unsupported audio format {suffix!r}. Allowed: {sorted(ALLOWED_AUDIO_EXT)}",
-        )
-
-    tmp_path = None
-    started = time.perf_counter()
-    try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-            shutil.copyfileobj(file.file, tmp)
-            tmp_path = Path(tmp.name)
-            size = tmp_path.stat().st_size
-        if size > MAX_UPLOAD_BYTES:
-            raise HTTPException(413, f"File too large ({size} bytes > {MAX_UPLOAD_BYTES})")
-        if size == 0:
-            raise HTTPException(400, "Empty file")
-
-        result = infer_file(tmp_path, include_diagnostics=diagnostics)
-        elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
-
-        payload = {
-            "input_filename": file.filename,
-            "input_size_bytes": size,
-            "elapsed_ms": elapsed_ms,
-            "transcript": result.get("transcript", ""),
-            "content_embedding_norm": result.get("content_embedding_norm"),
-            "speaker_embedding_norm": result.get("speaker_embedding_norm"),
-            "content_matches": _serialize_match(result.get("content_matches", [])),
-            "voice_matches": _serialize_match(result.get("speaker_matches", [])),
-        }
-        if diagnostics:
-            payload["diagnostics"] = result["diagnostics"]
-        return JSONResponse(payload)
-    except HTTPException:
-        raise
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(500, f"Audio search failed: {exc}") from exc
-    finally:
-        if tmp_path is not None:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
