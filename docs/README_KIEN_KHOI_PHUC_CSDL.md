@@ -6,7 +6,7 @@ Thực hiện trên Windows ngày 30/11/2026 sau khi pull commit `f37309b`.
 
 ## Công việc của Kiên
 
-Bản repo mới chạy **FastAPI trực tiếp trên Windows** và **PostgreSQL + pgvector trong Docker**. Công việc của mình là đưa lại dữ liệu LibriSpeech đã xử lý vào môi trường mới, bổ sung schema cho nhánh giọng nói và đối chiếu các bản ghi để nhóm có thể tiếp tục tích hợp API. [Phân công Báo cáo 2](PHAN_CONG_CODE.md) · [Kiến trúc mới](THAY_DOI_CAU_TRUC.md)
+Bản repo mới chạy **FastAPI trực tiếp trên Windows** và **PostgreSQL + pgvector trong Docker**. Công việc của mình là đưa lại dữ liệu LibriSpeech đã xử lý vào môi trường mới, bổ sung schema cho nhánh giọng nói và đối chiếu các bản ghi để nhóm có thể tiếp tục tích hợp API. [Phân công Báo cáo 2](PHAN_CONG_BAO_CAO_VA_CODE.md) · [Kiến trúc mới](THAY_DOI_CAU_TRUC.md)
 
 1. Cài Python 3.12.10 và tạo `.venv` với các thư viện của repo, gồm PyTorch và torchaudio bản CPU. FFmpeg đã có trên máy.
 2. Cấu hình FastAPI kết nối tới `localhost:5433` và đọc WAV từ thư mục `dataset` của repo. Do cổng 5432 và 8000 đang được dự án khác sử dụng, môi trường này dùng cổng 5433 cho PostgreSQL và 8002 cho FastAPI. Compose lấy cổng PostgreSQL từ `POSTGRES_PORT`, mặc định vẫn là 5432.

@@ -35,7 +35,7 @@ BTL_CSDLDPT/
 ├── database/                       # Schema SQL (init.sql, collection.sql, attributes.sql)
 ├── docs/                           # Toàn bộ tài liệu dự án & phân công
 │   ├── THAY_DOI_CAU_TRUC.md        # File này
-│   ├── PHAN_CONG_CODE.md           # Phân công file TODO cho 3 thành viên
+│   ├── PHAN_CONG_BAO_CAO_VA_CODE.md # Phân công báo cáo & code cho 3 thành viên
 │   └── ...                         # Các tài liệu kỹ thuật & đánh giá
 ├── backend/
 │   ├── requirements.txt
@@ -67,7 +67,7 @@ Khi nhóm hoàn thiện xong cấu trúc mới và hướng tới loại bỏ c�
 
 | Tài liệu | Tình trạng hiện tại | Việc cần chỉnh sửa cho cấu trúc mới |
 | :--- | :--- | :--- |
-| [PHAN_CONG_CODE.md](PHAN_CONG_CODE.md) | Đúng với cấu trúc mới | Giữ nguyên để theo dõi đầu việc của 3 thành viên. |
+| [PHAN_CONG_BAO_CAO_VA_CODE.md](PHAN_CONG_BAO_CAO_VA_CODE.md) | Đúng với cấu trúc mới | Giữ nguyên để theo dõi phần đảm nhận báo cáo & code của 3 thành viên. |
 | [DATASET.md](DATASET.md) | Đúng (mô tả dữ liệu) | Giữ nguyên, chỉ sửa nếu sau này thay đổi số lượng hoặc cách lọc tệp. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | **Cần sửa** (đang vẽ sơ đồ cũ) | Vẽ lại sơ đồ khối mới: Docker chỉ có `db`, Backend local gồm `voice/`, `content/`, `services/`, `routers/management.py`, cập nhật luồng `/api/audio` và `/api/v2/search-audio`. |
 | [FEATURES.md](FEATURES.md) | **Đã chỉnh sửa** | Đã cập nhật phần *Bộ thuộc tính giọng nói* theo quy trình chuẩn hóa z-score từ 102 thuộc tính (Báo cáo 1) và giữ phần đối chiếu với ECAPA-TDNN (192d). |
