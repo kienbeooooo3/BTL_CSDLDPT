@@ -50,7 +50,15 @@ def _load_index_stats(db: Session) -> tuple[dict[str, dict[str, float]], dict[st
 
     feature_rows = [
         r["features"]
-        for r in db.execute(text("SELECT features FROM audio_voice_attributes"))
+        for r in db.execute(
+            text(
+                """
+                SELECT ava.features
+                FROM audio_voice_attributes ava
+                JOIN collection_members cm ON cm.audio_id = ava.audio_id
+                """
+            )
+        )
         .mappings()
         .all()
         if isinstance(r["features"], dict)
@@ -110,9 +118,10 @@ def search_similar_voice(
                     tp.name AS topic,
                     af.duration_seconds
                 FROM audio_voice_attributes ava
+                JOIN collection_members cm ON cm.audio_id = ava.audio_id
                 JOIN audio_files af ON af.id = ava.audio_id
                 LEFT JOIN speakers sp ON sp.id = af.speaker_id
-                LEFT JOIN topics tp ON tp.id = af.topic_id
+                LEFT JOIN topics tp ON tp.id = coalesce(cm.topic_id, af.topic_id)
                 ORDER BY ava.audio_id
                 """
             )

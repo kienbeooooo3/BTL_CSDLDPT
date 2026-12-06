@@ -9,6 +9,7 @@ Reference:
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
 from typing import Any
 import math
 import numpy as np
@@ -58,11 +59,67 @@ VOICE_FIELDS: tuple[str, ...] = (
     "gender_est", "voice_register", "gender_conf", "intonation_st", "n_cycles",
 )
 
+class AudioDurationError(ValueError):
+    """Raised when an audio clip is shorter than the minimum required duration."""
+
+
+def _decode_mono_16k_ffmpeg(path: Path) -> np.ndarray:
+    proc = subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-f",
+            "s16le",
+            "-acodec",
+            "pcm_s16le",
+            "-ac",
+            "1",
+            "-ar",
+            str(SAMPLE_RATE),
+            "pipe:1",
+        ],
+        capture_output=True,
+        check=True,
+        timeout=60,
+    )
+    if not proc.stdout:
+        raise ValueError(f"ffmpeg produced no audio samples for {path}")
+    return np.frombuffer(proc.stdout, dtype="<i2").astype(np.float32) / 32768
+
+
+def _decode_mono_16k_torchaudio(path: Path) -> np.ndarray:
+    import torch
+    import torchaudio
+
+    waveform, sample_rate = torchaudio.load(str(path))
+    if waveform.shape[0] > 1:
+        waveform = waveform.mean(dim=0, keepdim=True)
+    if sample_rate != SAMPLE_RATE:
+        waveform = torchaudio.functional.resample(waveform, sample_rate, SAMPLE_RATE)
+    samples = torch.clamp(waveform.squeeze(0), -1.0, 1.0).cpu().numpy()
+    return np.asarray(samples, dtype=np.float32)
+
+
 def _read_pcm(path: Path) -> np.ndarray:
-    with wave.open(str(path), "rb") as wav:
-        if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (SAMPLE_RATE, 1, 2):
-            raise ValueError("expected PCM 16-bit mono WAV at 16 kHz")
-        return np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2").astype(np.float32) / 32768
+    try:
+        with wave.open(str(path), "rb") as wav:
+            if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) == (SAMPLE_RATE, 1, 2):
+                return np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2").astype(np.float32) / 32768
+    except wave.Error:
+        pass
+
+    try:
+        return _decode_mono_16k_ffmpeg(path)
+    except FileNotFoundError:
+        return _decode_mono_16k_torchaudio(path)
+    except subprocess.SubprocessError as exc:
+        try:
+            return _decode_mono_16k_torchaudio(path)
+        except Exception as fallback_exc:
+            raise ValueError(f"Could not convert audio to 16 kHz mono PCM: {exc}") from fallback_exc
 
 def _frame_view(signal: np.ndarray, size: int) -> np.ndarray:
     padded = np.pad(signal, (size // 2, size // 2 - 1))
@@ -331,7 +388,7 @@ def extract_voice_attributes(audio_path: Path) -> dict[str, Any]:
     signal = _read_pcm(audio_path)
     duration = len(signal) / SAMPLE_RATE
     if duration < 10:
-        raise ValueError("voice attributes require atleast ten seconds")
+        raise AudioDurationError("voice attributes require at least ten seconds")
 
     result: dict[str, Any] = dict.fromkeys(VOICE_FIELDS)
     result["n_cycles"] = 0

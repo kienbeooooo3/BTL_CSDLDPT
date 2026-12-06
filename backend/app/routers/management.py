@@ -21,8 +21,9 @@ from ..services.audio_manager import (
     ingest_audio_file,
     reextract_audio,
 )
-from ..services.audio_upload import staged_audio_upload
+from ..services.audio_upload import read_audio_metadata, staged_audio_upload
 from ..services.search_pipeline import search_audio_combined
+from ..voice.extractor import AudioDurationError
 
 router = APIRouter(tags=["Report 2 - Management & Search"])
 
@@ -46,6 +47,8 @@ def upload_and_index_audio(
             topic_id=topic_id,
             transcript=transcript,
         )
+    except AudioDurationError as exc:
+        raise HTTPException(422, str(exc)) from exc
     except NotImplementedError as exc:
         raise HTTPException(501, str(exc)) from exc
 
@@ -98,6 +101,16 @@ def search_audio_v2(
     """Tìm kiếm âm thanh theo luồng tích hợp mới (TV1 giọng nói z-score + TV2 nội dung)."""
     try:
         with staged_audio_upload(file) as path:
+            try:
+                metadata = read_audio_metadata(path)
+            except HTTPException as exc:
+                if exc.status_code != 503:
+                    raise
+            else:
+                if metadata["duration_seconds"] < 10:
+                    raise HTTPException(422, "Audio duration must be at least 10 seconds")
             return search_audio_combined(path, file.filename or path.name, db, top_k=top_k)
+    except AudioDurationError as exc:
+        raise HTTPException(422, str(exc)) from exc
     except NotImplementedError as exc:
         raise HTTPException(501, str(exc)) from exc

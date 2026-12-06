@@ -275,17 +275,24 @@ async function runAudioSearch() {
 
     const formData = new FormData();
     formData.append("file", file, source.name);
-    formData.append("diagnostics", "true");
-    const response = await fetch("/api/search-audio", { method: "POST", body: formData });
-    if (!response.ok) throw new Error("Không thể phân tích tệp âm thanh. Hãy thử tệp WAV khác hoặc thử lại.");
+    formData.append("top_k", "3");
+    const response = await fetch("/api/v2/search-audio", { method: "POST", body: formData });
+    if (!response.ok) {
+      let detail = "Không thể phân tích tệp âm thanh. Hãy thử tệp khác (tối thiểu 10 giây) hoặc thử lại.";
+      try {
+        const err = await response.json();
+        if (response.status === 422 && err?.detail) detail = "Tệp âm thanh cần có thời lượng tối thiểu 10 giây.";
+      } catch { /* ignore parse error */ }
+      throw new Error(detail);
+    }
 
     const data = await response.json();
     const elapsed = secondsFormat.format((performance.now() - started) / 1000);
     setAudioStatus(`Hoàn tất sau ${elapsed} giây`);
 
-    renderAudioSection("3 tệp giống nội dung nhất", data.content_matches);
-    renderAudioSection("3 tệp giống giọng nhất", data.voice_matches);
-    if (data.diagnostics) renderAudioDiagnostics(data);
+    renderAudioSection("3 tệp giống nội dung nhất", data.content?.top3 ?? []);
+    renderAudioSection("3 tệp giống giọng nhất", data.voice?.top3 ?? []);
+    if (data.content?.intermediate || data.voice?.intermediate) renderAudioDiagnostics(data);
   } catch (error) {
     const message = error instanceof TypeError ? "Không kết nối được máy chủ. Vui lòng thử lại." : error.message;
     setAudioStatus(message, "error");
@@ -300,19 +307,33 @@ async function runAudioSearch() {
   }
 }
 
-function renderAudioDiagnostics({ diagnostics: data, transcript, content_embedding_norm, speaker_embedding_norm }) {
+function renderAudioDiagnostics({ content, voice, elapsed_ms }) {
+  const ci = content?.intermediate ?? {};
+  const vi = voice?.intermediate ?? {};
+  const raw = vi.raw_features ?? {};
   const details = document.createElement("details");
   details.className = "audio-diagnostics";
   const heading = document.createElement("summary");
-  heading.textContent = "Chi tiết đặc trưng truy vấn";
+  heading.textContent = "Chi tiết đặc trưng truy vấn (API v2)";
   details.append(heading);
+
+  const bgePreview = Array.isArray(ci.embedding_preview) ? ci.embedding_preview.slice(0, 6).map((v) => Number(v).toFixed(5)).join(", ") : "";
+  const voicePreview = Array.isArray(vi.zscore_vector) ? vi.zscore_vector.slice(0, 6).map((v) => Number(v).toFixed(4)).join(", ") : "";
+  const keywords = Array.isArray(ci.keywords) && ci.keywords.length ? ci.keywords.slice(0, 8).join(", ") : "Không có";
+  const entitiesObj = ci.entities ?? {};
+  const entityCount = Object.values(entitiesObj).reduce((acc, list) => acc + (Array.isArray(list) ? list.length : 0), 0);
+  const f0 = raw.f0_mean_hz != null ? `${Number(raw.f0_mean_hz).toFixed(2)} Hz` : "—";
+  const f1 = raw.formant_f1_mean_hz != null ? `${Number(raw.formant_f1_mean_hz).toFixed(2)} Hz` : "—";
+  const pauseRatio = raw.pause_total_ratio != null ? Number(raw.pause_total_ratio).toFixed(4) : "—";
+
   const lines = [
-    `${data.duration_seconds} giây · ${data.sample_rate_hz} Hz · ${data.channels} kênh · ${data.candidate_count} tệp được so sánh`,
-    `BGE ${data.content_vector_dimensions} chiều · ${data.content_chunks} đoạn văn bản · 6 thành phần đầu [${data.content_vector_preview.join(", ")}]`,
-    `ECAPA-TDNN ${data.speaker_vector_dimensions} chiều · ${data.speaker_windows} cửa sổ × ${data.speaker_window_seconds} giây · 6 thành phần đầu [${data.speaker_vector_preview.join(", ")}]`,
-    `Chuẩn L2 của hai vector · Nội dung ${Number(content_embedding_norm).toFixed(4)} · Giọng ${Number(speaker_embedding_norm).toFixed(4)}`,
-    `Bản chép lời Whisper: ${transcript}`,
+    `${ci.duration_seconds ?? "—"} giây · Nội dung: ${ci.candidate_count ?? "—"} ứng viên · Giọng nói: ${vi.candidate_count ?? "—"} ứng viên · Thời gian API: ${Number(elapsed_ms ?? 0).toFixed(0)} ms`,
+    `BGE ${ci.embedding_dimensions ?? 384} chiều · ${ci.chunk_count ?? "—"} đoạn · 6 thành phần đầu [${bgePreview}]`,
+    `Chủ đề dự đoán: ${ci.main_topic ?? "—"} · Từ khóa: ${keywords} · Thực thể nhận diện: ${entityCount}`,
+    `Giọng nói z-score ${vi.zscore_vector_dim ?? 95} chiều · F0 ${f0} · F1 ${f1} · Tỷ lệ lặng ${pauseRatio} · 6 thành phần đầu [${voicePreview}]`,
+    `Bản chép lời Whisper (${ci.asr_model ?? "base"}): ${ci.transcript ?? ""}`,
   ];
+  if (ci.summary) lines.push(`Tóm tắt trích xuất: ${ci.summary}`);
   for (const line of lines) {
     const paragraph = document.createElement("p");
     paragraph.textContent = line;
